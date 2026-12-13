@@ -219,7 +219,7 @@ onMounted(async () => {
               <AvatarImage src="" />
               <AvatarFallback>
                 <img
-                  src="../../public/frontGate.png"
+                  src="/frontGate.png"
                   :alt="`Picture of warehouse: ${warehouse.warehouse_name}`"
                   class="w-full h-full object-cover"
                 />

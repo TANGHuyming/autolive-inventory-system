@@ -89,7 +89,7 @@ onMounted(async () => {
             <AvatarImage src="" />
             <AvatarFallback>
               <img
-                src="../../public/frontGate.png"
+                src="/frontGate.png"
                 :alt="`Profile picture of employee: ${transaction.approver.employee_name}`"
                 class="w-full h-full object-cover"
               />

@@ -205,7 +205,7 @@ onUnmounted(() => {
               <AvatarImage :src="buildEmployeeImageUrl()" />
               <AvatarFallback>
                 <img
-                  src="../../public/frontGate.png"
+                  src="/frontGate.png"
                   :alt="`Profile picture of employee: ${employee.employee_name}`"
                   class="w-full h-full object-cover"
                 />

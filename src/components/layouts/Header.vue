@@ -76,7 +76,7 @@ watch(
           class="bg-background w-16 h-16 rounded-full border-2 border-primary overflow-hidden"
         >
           <AvatarImage
-            src="../../../public/logo.png"
+            src="/logo.png"
             class="object-contain cursor-pointer"
             @click="() => router.push('/')"
           />

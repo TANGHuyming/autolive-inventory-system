@@ -108,7 +108,7 @@ watch(isLogin, () => {
   <div class="min-h-screen grid grid-cols-1 lg:grid-cols-2">
     <div class="bg-sidebar flex flex-col justify-center items-center p-16 text-center gap-y-2 my-5">
       <img
-        src="../../public/frontGate.png"
+        src="/frontGate.png"
         alt="picture of autolive entrance"
         class="w-50 h-50 lg:w-90 lg:h-90 rounded-full"
       />
