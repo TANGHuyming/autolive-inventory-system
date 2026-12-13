@@ -1,6 +1,6 @@
 <script setup>
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { MoreHorizontal } from '@lucide/vue'
+import { MoreHorizontal, Funnel, Search } from '@lucide/vue'
 import { onMounted, ref, watch } from 'vue'
 import PaginatorComponent from '@/components/PaginatorComponent.vue'
 import {
@@ -11,6 +11,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select'
 import { Field, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field'
 import {
   Table,
@@ -31,6 +38,13 @@ import { useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 const searchQuery = ref('')
+const searchDebounce = ref('')
+const roleFilter = ref('')
+const roleFilterOptions = [
+  { label: 'All', value: 'all' },
+  { label: 'Admin', value: 'admin' },
+  { label: 'Employee', value: 'employee' },
+]
 const route = useRoute()
 const router = useRouter()
 const pageSize = ref(10)
@@ -51,8 +65,15 @@ const employeeStore = useEmployeeStore()
 const { employees, loading } = storeToRefs(employeeStore)
 const { fetchEmployees, register } = employeeStore
 
-const handleSearch = async (e) => {
-  e.preventDefault()
+const syncFiltersToUrl = () => {
+  const allQueries = route.query
+  currentPage.value = allQueries.currentPage ?? 1
+  searchQuery.value = allQueries.searchQuery ?? ''
+  pageSize.value = allQueries.pageSize ?? 10
+  roleFilter.value = allQueries.role ?? ''
+}
+
+const handleSearch = async () => {
   router.push({
     query: {
       ...route.query,
@@ -156,12 +177,32 @@ const handleSubmitEmployeeForm = async () => {
 
 async function loadEmployees(params = {}) {
   try {
-    const result = await fetchEmployees(params)
+    const result = await fetchEmployees({
+      ...params,
+      role: params.role === 'all' ? undefined : params.role,
+    })
     totalPages.value = result.meta.pagination.total_pages ?? 1
   } catch (err) {
     console.error(err)
   }
 }
+
+watch(roleFilter, () => {
+  router.push({
+    query: {
+      ...route.query,
+      role: roleFilter.value,
+    },
+  })
+})
+
+watch(searchQuery, () => {
+  if (searchDebounce.value) clearTimeout(searchDebounce.value)
+
+  searchDebounce.value = setTimeout(() => {
+    handleSearch()
+  }, 500)
+})
 
 watch(
   () => route.params,
@@ -177,6 +218,7 @@ watch(
 )
 
 onMounted(() => {
+  syncFiltersToUrl()
   loadEmployees({
     ...route.query,
   })
@@ -184,24 +226,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="max-w-7xl mx-auto space-y-2">
-    <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
-  </div>
-
-  <Card v-else class="max-w-7xl mx-auto overflow-scroll my-5">
-    <CardHeader>Employee List</CardHeader>
+  <Card class="max-w-7xl mx-auto overflow-scroll my-5">
+    <CardHeader class="text-2xl font-bold text-primary">Employee List</CardHeader>
     <CardContent>
       <div class="flex flex-col sm:flex-row items-start justify-between gap-2 my-5">
-        <form @submit="handleSearch">
+        <div class="relative w-1/4">
+          <Search class="absolute top-0 right-2 translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
+            id="searchBar"
             type="text"
             v-model="searchQuery"
             placeholder="search..."
-            class="max-w-md"
             @input:v-model="(e) => (searchQuery = e.target.value)"
           />
-          <Input type="submit" class="hidden" />
-        </form>
+        </div>
 
         <Dialog>
           <DialogTrigger asChild>
@@ -345,7 +383,29 @@ onMounted(() => {
           </DialogContent>
         </Dialog>
       </div>
-      <Table>
+
+      <!-- Filters -->
+      <div class="my-2">
+        <!-- Role filter -->
+        <Select v-model="roleFilter">
+          <SelectTrigger>
+            <Funnel />
+            <SelectValue placeholder="All Roles" />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem v-for="opt in roleFilterOptions" :key="opt.label" :value="opt.value">{{
+              opt.label
+            }}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div v-if="loading" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+
+      <Table v-else>
         <TableCaption>A list of employees and their assigned roles.</TableCaption>
         <TableHeader>
           <TableRow class="bg-primary text-primary-foreground hover:bg-primary">
@@ -355,7 +415,6 @@ onMounted(() => {
             <TableHead>Telephone</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Role Description</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -384,11 +443,6 @@ onMounted(() => {
             <TableCell class="text-muted-foreground">{{
               employee.role.role_description
             }}</TableCell>
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

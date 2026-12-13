@@ -1,6 +1,6 @@
 <script setup>
 import { Card, CardDescription, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { MoreHorizontal, Plus, Trash2, ChevronsUpDown } from '@lucide/vue'
+import { MoreHorizontal, Plus, Trash2, ChevronsUpDown, Search } from '@lucide/vue'
 import { onMounted, ref, computed, watch } from 'vue'
 import { Calendar } from '@/components/ui/calendar'
 import PaginatorComponent from '@/components/PaginatorComponent.vue'
@@ -37,6 +37,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 const searchQuery = ref('')
+const searchDebounce = ref('')
 const itemSearchQuery = ref('')
 const pageSize = ref(10)
 const totalPages = ref(1)
@@ -202,8 +203,7 @@ const removeItem = (itemId) => {
   itemsToAssign.value.splice(index, 1)
 }
 
-const handleSearch = async (e) => {
-  e.preventDefault()
+const handleSearch = async () => {
   router.replace({
     query: {
       ...route.query,
@@ -263,6 +263,14 @@ async function loadTransactions(params = {}) {
   }
 }
 
+watch(searchQuery, () => {
+  if (searchDebounce.value) clearTimeout(searchDebounce.value)
+
+  searchDebounce.value = setTimeout(() => {
+    handleSearch()
+  }, 500)
+})
+
 watch(
   () => route.query,
   () => {
@@ -284,24 +292,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="max-w-7xl mx-auto space-y-2">
-    <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
-  </div>
-
-  <Card v-else class="max-w-7xl mx-auto overflow-scroll my-5">
-    <CardHeader>Transaction List</CardHeader>
+  <Card class="max-w-7xl mx-auto overflow-scroll my-5">
+    <CardHeader class="text-2xl font-bold text-primary">Transaction List</CardHeader>
     <CardContent>
       <div class="flex flex-col sm:flex-row justify-between my-5 gap-2">
-        <form @submit="handleSearch">
+        <div class="relative w-1/4">
+          <Search class="absolute top-0 right-2 translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
             type="text"
             v-model="searchQuery"
             placeholder="search..."
-            class="max-w-md"
             @input:v-model="(e) => (searchQuery = e.target.value)"
           />
-          <Input type="submit" class="hidden" />
-        </form>
+        </div>
 
         <Dialog>
           <DialogTrigger asChild>
@@ -778,7 +781,11 @@ onMounted(() => {
           </DialogContent>
         </Dialog>
       </div>
-      <Table>
+
+      <div v-if="loading" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+      <Table v-else>
         <TableCaption>A list of recent warehouse transactions.</TableCaption>
         <TableHeader>
           <TableRow class="bg-primary text-primary-foreground hover:bg-primary">
@@ -788,7 +795,6 @@ onMounted(() => {
             <TableHead>Requester</TableHead>
             <TableHead>Telephone</TableHead>
             <TableHead>Transaction Date</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -805,11 +811,6 @@ onMounted(() => {
             <TableCell>{{ transaction.requester_name }}</TableCell>
             <TableCell>{{ transaction.telephone }}</TableCell>
             <TableCell>{{ transaction.transaction_date }}</TableCell>
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

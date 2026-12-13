@@ -30,6 +30,8 @@ import { useEmployeeStore } from '@/stores/EmployeeStore'
 import { storeToRefs } from 'pinia'
 import { toast } from 'vue-sonner'
 
+const imageBaseUrl = `${import.meta.env.VITE_DEV_URL}/storage`
+
 const searchQuery = ref('')
 const route = useRoute()
 const router = useRouter()
@@ -66,9 +68,7 @@ const handleRefillEmployeeForm = () => {
 
 const validateEmployeeForm = () => {
   try {
-    if (
-      !Object.entries(employeeForm.value).some(([key, value]) => !value && key !== 'employeeImage')
-    ) {
+    if (Object.values(employeeForm.value).every((value) => !value)) {
       throw new Error('Please fill in atleast one field')
     }
 
@@ -165,6 +165,14 @@ function formatDate(dateStr) {
   })
 }
 
+function buildEmployeeImageUrl() {
+  if (!imageBaseUrl || employee.value.employee_documents.length === 0) return undefined
+  const avatarPath = employee.value.employee_documents.find(
+    (document) => document.document_type === 'avatar',
+  ).document_path
+  return `${imageBaseUrl}/${avatarPath}`
+}
+
 watch(employee, () => {
   if (employee.value) {
     handleRefillEmployeeForm()
@@ -194,7 +202,7 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-start justify-between gap-2">
           <div class="flex flex-row items-center gap-5">
             <Avatar class="sm:w-20 sm:h-20 w-12 h-12">
-              <AvatarImage src="" />
+              <AvatarImage :src="buildEmployeeImageUrl()" />
               <AvatarFallback>
                 <img
                   src="../../public/frontGate.png"

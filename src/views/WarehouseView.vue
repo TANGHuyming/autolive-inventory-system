@@ -1,6 +1,6 @@
 <script setup>
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { MoreHorizontal } from '@lucide/vue'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { MoreHorizontal, Search } from '@lucide/vue'
 import { onMounted, ref, watch } from 'vue'
 import { Field, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field'
 import PaginatorComponent from '@/components/PaginatorComponent.vue'
@@ -30,6 +30,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 const searchQuery = ref('')
+const searchDebounce = ref('')
 const currentPage = ref(1)
 const totalPages = ref(1)
 const pageSize = ref(10)
@@ -101,8 +102,7 @@ const handleSubmitWarehouseForm = async () => {
   }
 }
 
-const handleSearch = async (e) => {
-  e.preventDefault()
+const handleSearch = async () => {
   router.push({
     query: {
       ...route.query,
@@ -125,6 +125,14 @@ async function loadWarehouses(params = {}) {
   }
 }
 
+watch(searchQuery, () => {
+  if (searchDebounce.value) clearTimeout(searchDebounce.value)
+
+  searchDebounce.value = setTimeout(() => {
+    handleSearch()
+  }, 500)
+})
+
 watch(
   () => route.params,
   () => {
@@ -146,25 +154,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading || !warehouses" class="max-w-7xl mx-auto space-y-2">
-    <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
-  </div>
-
-  <Card v-else class="max-w-7xl mx-auto overflow-scroll my-5">
-    <CardHeader>Warehouse List</CardHeader>
+  <Card class="max-w-7xl mx-auto overflow-scroll my-5">
+    <CardHeader class="text-2xl font-bold text-primary">Warehouse List</CardHeader>
 
     <CardContent>
       <div class="flex flex-row flex-wrap justify-between items-center my-5 gap-2">
-        <form @submit="handleSearch">
+        <div class="relative w-1/4">
+          <Search class="absolute top-0 right-2 translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
             type="text"
             v-model="searchQuery"
             placeholder="search..."
-            class="max-w-md"
             @input:v-model="(e) => (searchQuery = e.target.value)"
           />
-          <Input type="submit" class="hidden" />
-        </form>
+        </div>
 
         <Dialog>
           <DialogTrigger asChild>
@@ -302,7 +305,12 @@ onMounted(() => {
           </DialogContent>
         </Dialog>
       </div>
-      <Table>
+
+      <div v-if="loading || !warehouses" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+
+      <Table v-else>
         <TableCaption> A list of all available warehouses </TableCaption>
         <TableHeader>
           <TableRow class="bg-primary text-primary-foreground hover:bg-primary">
@@ -313,7 +321,6 @@ onMounted(() => {
             <TableHead>Commune</TableHead>
             <TableHead>Village</TableHead>
             <TableHead>Street</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -341,12 +348,6 @@ onMounted(() => {
             <TableCell>{{ warehouse.village }}</TableCell>
 
             <TableCell>{{ warehouse.street }}</TableCell>
-
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

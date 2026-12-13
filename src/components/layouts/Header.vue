@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { Menu, Sun, Moon, User } from '@lucide/vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -59,9 +59,13 @@ function isPermitted(value) {
   return true
 }
 
-onMounted(() => {
-  setNavItem(navTitles.value[1].location ?? route.path)
-})
+watch(
+  () => route.path,
+  () => {
+    setNavItem(route.path)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -118,7 +122,7 @@ onMounted(() => {
                 <NavigationMenuLink
                   asChild
                   v-if="isPermitted(opt.permission)"
-                  :active="opt.value === navItem"
+                  :active="navItem === opt.value"
                   @click="setNavItem(opt.value)"
                 >
                   <RouterLink :to="opt.value" class="font-bold text-md">{{ opt.label }}</RouterLink>
@@ -140,7 +144,7 @@ onMounted(() => {
               <DropdownMenuItem
                 v-for="opt in navOptions"
                 :key="opt.value"
-                :class="{ 'font-bold': opt.value === navItem }"
+                :class="{ 'font-bold': navItem === opt.value }"
                 asChild
               >
                 <RouterLink
@@ -171,6 +175,12 @@ onMounted(() => {
                 class="w-full cursor-pointer"
                 @click="router.push('/profile')"
                 >Profile</Button
+              >
+              <Button
+                variant="outline"
+                class="w-full cursor-pointer"
+                @click="router.push('/setting')"
+                >Setting</Button
               >
               <Button @click="logout" variant="destructive" class="w-full cursor-pointer"
                 >Logout</Button

@@ -2,7 +2,16 @@
 import PaginatorComponent from '@/components/PaginatorComponent.vue'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { MoreHorizontal, ChevronsUpDown, Trash2, Image, Pencil, Plus } from '@lucide/vue'
+import {
+  MoreHorizontal,
+  ChevronsUpDown,
+  Trash2,
+  Image,
+  Pencil,
+  Plus,
+  Funnel,
+  Search,
+} from '@lucide/vue'
 import { onMounted, ref, watch, computed, onUnmounted } from 'vue'
 import { Field, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field'
 import {
@@ -14,6 +23,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -35,6 +51,7 @@ import { useWarehouseStore } from '@/stores/WarehouseStore'
 import { toast } from 'vue-sonner'
 
 const searchQuery = ref('')
+const searchDebounce = ref('')
 const totalPages = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
@@ -46,6 +63,34 @@ const { items, makes, loading, error } = storeToRefs(inventoryStore)
 const { warehouses } = storeToRefs(warehouseStore)
 const { fetchItems, fetchMakes, bulkCreateItems } = inventoryStore
 const { fetchWarehouses } = warehouseStore
+const makeFilter = ref()
+const makeFilterOptions = computed(() => {
+  return [
+    { label: 'All', value: 'all' },
+    ...makes.value.map((make) => ({
+      label: make.make_name,
+      value: make.make_id,
+    })),
+  ]
+})
+
+const modelFilter = ref()
+const modelFilterOptions = computed(() => {
+  return [
+    { label: 'All', value: 'all' },
+    ...makes.value.flatMap((make) => {
+      return make.car_models.map((model) => {
+        return {
+          label: model.car_model_name,
+          value: model.car_model_id,
+        }
+      })
+    }),
+  ]
+})
+
+const yearRangeFilterPopover = ref(false)
+const yearRangeFilter = ref([2020, new Date().getFullYear()])
 
 const warehousePopoverOpen = ref(false)
 const searchWarehouse = ref('')
@@ -130,14 +175,30 @@ const itemForm = ref({
   make: '',
   carModel: '',
   yearRange: [],
+  buyingPrice: 0,
+  sellingPrice: 0,
   itemImage: null,
 })
 
 const itemsToAssign = ref([])
 const showAssignedItems = ref(false)
 
-const handleSearch = async (e) => {
-  e.preventDefault()
+const syncFiltersToUrl = () => {
+  const allQueries = route.query
+  currentPage.value = allQueries.currentPage ?? 1
+  searchQuery.value = allQueries.searchQuery ?? ''
+  pageSize.value = allQueries.pageSize ? allQueries.pageSize : pageSize.value
+  makeFilter.value = allQueries.make ? allQueries.make : makeFilter.value
+  modelFilter.value = allQueries.model ? Number(allQueries.model) : modelFilter.value
+  yearRangeFilter.value =
+    allQueries.yearRange && Array.isArray(allQueries.yearRange)
+      ? allQueries.yearRange.map((year) => {
+          return Number(year)
+        })
+      : yearRangeFilter.value
+}
+
+const handleSearch = async () => {
   router.replace({
     query: {
       ...route.query,
@@ -282,6 +343,8 @@ const toPayload = (items, location) => {
     formData.append(`items[${index}][nameEn]`, item.itemName)
     formData.append(`items[${index}][nameKh]`, item.itemNameKhmer ?? '')
     formData.append(`items[${index}][code]`, item.itemCode)
+    formData.append(`items[${index}][buying_price]`, item.buyingPrice)
+    formData.append(`items[${index}][selling_price]`, item.sellingPrice)
     formData.append(`items[${index}][make]`, item.make)
     formData.append(`items[${index}][model]`, item.carModel)
     formData.append(`items[${index}][stock_quantity]`, item.itemStockQuantity)
@@ -316,12 +379,57 @@ const handleSubmitItems = async () => {
 
 async function loadItems(params = {}) {
   try {
-    const result = await fetchItems(params)
+    const result = await fetchItems({
+      ...params,
+      make: params.make === 'all' ? undefined : params.make,
+      model: params.model === 'all' ? undefined : params.model,
+    })
     totalPages.value = result.meta.pagination.total_pages ?? 1
   } catch (err) {
     console.error(err)
   }
 }
+
+function handleFilterYearRange() {
+  router.push({
+    query: {
+      ...route.query,
+      yearRange: yearRangeFilter.value,
+    },
+  })
+}
+
+function formatYearRange(yearRange) {
+  return `From ${yearRange[0]} to ${yearRange[1]}`
+}
+
+watch(makeFilter, () => {
+  router.push({
+    query: {
+      ...route.query,
+      page: 1,
+      make: makeFilter.value,
+    },
+  })
+})
+
+watch(modelFilter, () => {
+  router.push({
+    query: {
+      ...route.query,
+      page: 1,
+      model: modelFilter.value,
+    },
+  })
+})
+
+watch(searchQuery, () => {
+  if (searchDebounce.value) clearTimeout(searchDebounce.value)
+
+  searchDebounce.value = setTimeout(() => {
+    handleSearch()
+  }, 500)
+})
 
 watch(
   () => route.params,
@@ -337,6 +445,8 @@ watch(
 )
 
 onMounted(() => {
+  syncFiltersToUrl()
+  fetchMakes()
   loadItems({
     ...route.query,
   })
@@ -350,25 +460,20 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="loading || !items" class="max-w-7xl mx-auto space-y-2">
-    <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
-  </div>
-
-  <Card v-else class="max-w-7xl mx-auto overflow-scroll my-5">
-    <CardHeader>Inventory List</CardHeader>
+  <Card class="max-w-7xl mx-auto overflow-scroll my-5">
+    <CardHeader class="text-2xl font-bold text-primary">Inventory List</CardHeader>
 
     <CardContent>
       <div class="flex flex-row flex-wrap justify-between items-center my-5 gap-2">
-        <form @submit="handleSearch">
+        <div class="relative w-1/4">
+          <Search class="absolute top-0 right-2 translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
             type="text"
             v-model="searchQuery"
             placeholder="search..."
-            class="max-w-md"
             @input:v-model="(e) => (searchQuery = e.target.value)"
           />
-          <Input type="submit" class="hidden" />
-        </form>
+        </div>
 
         <Dialog>
           <DialogTrigger asChild>
@@ -629,6 +734,30 @@ onUnmounted(() => {
                   />
                 </Field>
 
+                <Field>
+                  <FieldLabel for="buyingPrice">Buying Price (USD)</FieldLabel>
+                  <Input
+                    class="text-sm"
+                    id="buyingPrice"
+                    type="number"
+                    placeholder="Enter buying price..."
+                    v-model="itemForm.buyingPrice"
+                    @input:v-model="(e) => (itemForm.buyingPrice = e.target.value)"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel for="sellingPrice">Selling Price (USD)</FieldLabel>
+                  <Input
+                    class="text-sm"
+                    id="sellingPrice"
+                    type="number"
+                    placeholder="Enter selling price..."
+                    v-model="itemForm.sellingPrice"
+                    @input:v-model="(e) => (itemForm.sellingPrice = e.target.value)"
+                  />
+                </Field>
+
                 <!-- Car make -->
                 <Field>
                   <FieldLabel for="itemMake">Make</FieldLabel>
@@ -720,6 +849,7 @@ onUnmounted(() => {
                   </Popover>
                 </Field>
 
+                <!-- Car year -->
                 <Field>
                   <FieldLabel for="yearRange">Year</FieldLabel>
                   <Popover id="yearRange" v-model:open="yearRangePopoverOpen">
@@ -814,13 +944,15 @@ onUnmounted(() => {
                         <TableHead>Make</TableHead>
                         <TableHead>Model</TableHead>
                         <TableHead>Year</TableHead>
+                        <TableHead>Buying Price</TableHead>
+                        <TableHead>Selling Price</TableHead>
                         <TableHead class="text-center">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       <TableRow v-if="!itemsToAssign.length">
                         <TableCell
-                          :colspan="8"
+                          :colspan="10"
                           class="text-center text-muted-foreground py-6 hover:bg-background"
                         >
                           No items added yet.
@@ -836,6 +968,8 @@ onUnmounted(() => {
                         <TableCell>{{ item.make }}</TableCell>
                         <TableCell>{{ item.carModel }}</TableCell>
                         <TableCell>{{ item.yearRange[0] }}–{{ item.yearRange[1] }}</TableCell>
+                        <TableCell>${{ item.buyingPrice }}</TableCell>
+                        <TableCell>${{ item.sellingPrice }}</TableCell>
                         <TableCell class="flex justify-center gap-x-2">
                           <Button
                             type="button"
@@ -922,12 +1056,14 @@ onUnmounted(() => {
                 <TableHead>Make</TableHead>
                 <TableHead>Model</TableHead>
                 <TableHead>Year</TableHead>
+                <TableHead>Buying Price</TableHead>
+                <TableHead>Selling Price</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableRow v-if="!itemsToAssign.length">
                 <TableCell
-                  :colspan="8"
+                  :colspan="10"
                   class="text-center text-muted-foreground py-6 hover:bg-background"
                 >
                   No items added yet.
@@ -943,6 +1079,8 @@ onUnmounted(() => {
                 <TableCell>{{ item.make }}</TableCell>
                 <TableCell>{{ item.carModel }}</TableCell>
                 <TableCell>{{ item.yearRange[0] }}–{{ item.yearRange[1] }}</TableCell>
+                <TableCell>${{ item.buyingPrice }}</TableCell>
+                <TableCell>${{ item.sellingPrice }}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -955,7 +1093,65 @@ onUnmounted(() => {
         </DialogContent>
       </Dialog>
 
-      <Table>
+      <!-- Filters -->
+      <div class="flex flex-wrap gap-x-4 my-2">
+        <!-- Make filter -->
+        <Select v-model="makeFilter">
+          <SelectTrigger>
+            <Funnel />
+            <SelectValue placeholder="All Makes" />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem v-for="opt in makeFilterOptions" :key="opt.label" :value="opt.value">{{
+              opt.label
+            }}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <!-- Car model filter -->
+        <Select v-model="modelFilter">
+          <SelectTrigger>
+            <Funnel />
+            <SelectValue placeholder="All Models" />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem v-for="opt in modelFilterOptions" :key="opt.label" :value="opt.value">{{
+              opt.label
+            }}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <!-- Year range filter -->
+        <Popover v-model:open="yearRangeFilterPopover">
+          <PopoverTrigger asChild>
+            <Button variant="outline">
+              <Funnel />
+              <span v-if="yearRangeFilter.length > 0">{{ formatYearRange(yearRangeFilter) }}</span>
+              <span v-else>Year Range</span>
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent>
+            <Slider
+              class="cursor-pointer"
+              v-model="yearRangeFilter"
+              :step="1"
+              :min="2020"
+              :max="new Date().getFullYear()"
+            />
+
+            <Button variant="outline" class="mt-2" @click="handleFilterYearRange">Filter</Button>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <div v-if="loading || !items" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+
+      <Table v-else>
         <TableCaption>
           <div class="flex flex-wrap justify-start gap-x-6 gap-y-1 text-xs">
             <span
@@ -971,7 +1167,7 @@ onUnmounted(() => {
               fits</span
             >
             <span
-              ><span class="font-medium text-foreground">Year</span>: compatible model year</span
+              ><span class="font-medium text-foreground">Years</span>: compatible model year</span
             >
             <span
               ><span class="font-medium text-foreground">Origin</span>: manufacturer's country of
@@ -988,7 +1184,8 @@ onUnmounted(() => {
             <TableHead>Model</TableHead>
             <TableHead class="w-20">Year</TableHead>
             <TableHead>Origin</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
+            <TableHead>Buying Price</TableHead>
+            <TableHead>Selling Price</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -1013,15 +1210,22 @@ onUnmounted(() => {
 
             <TableCell>{{ item.item_year[0]?.car_model.car_model_name }}</TableCell>
 
-            <TableCell>{{ item.item_year[0]?.year_name }}</TableCell>
+            <TableCell>
+              {{ item.item_year[0]?.year_name }}
+              <span v-if="item.item_year.length > 1">
+                to {{ item.item_year[item.item_year.length - 1]?.year_name }}
+              </span>
+            </TableCell>
 
             <TableCell>{{ item.item_year[0]?.car_model.make.make_country_of_origin }}</TableCell>
 
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
+            <TableCell>{{
+              item.item_buying_price ? `$${item.item_buying_price}` : 'N/A'
+            }}</TableCell>
+
+            <TableCell>{{
+              item.item_selling_price ? `$${item.item_selling_price}` : 'N/A'
+            }}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

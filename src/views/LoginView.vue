@@ -12,7 +12,7 @@ import { ref, watch } from 'vue'
 import { useEmployeeStore } from '@/stores/EmployeeStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import VueTurnstile from 'vue-turnstile'
+// import VueTurnstile from 'vue-turnstile'
 // import { webClient } from '@/api'
 
 const employeeStore = useEmployeeStore()
@@ -27,22 +27,22 @@ const email = ref(null)
 const password = ref(null)
 const confirmingPassword = ref(null)
 
-const token = ref('')
-const turnstileRef = ref(null)
-const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
+// const token = ref('')
+// const turnstileRef = ref(null)
+// const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 
 const handleLogin = async (event) => {
   event.preventDefault()
   await login({
     email: email.value,
     password: password.value,
-    cf_turnstile_response: token.value,
+    // cf_turnstile_response: token.value,
   })
   if (!error.value) {
     email.value = null
     password.value = null
   }
-  turnstileRef.value.reset()
+  // turnstileRef.value.reset()
 }
 
 // const handleRegister = async (event) => {
@@ -157,7 +157,7 @@ watch(isLogin, () => {
           </Field>
 
           <Field>
-            <VueTurnstile ref="turnstileRef" :site-key="siteKey" v-model="token" />
+            <!-- <VueTurnstile ref="turnstileRef" :site-key="siteKey" v-model="token" /> -->
             <Button
               variant="default"
               type="submit"
@@ -165,7 +165,7 @@ watch(isLogin, () => {
               :class="{
                 'opacity-50': loading,
               }"
-              :disabled="loading || !token"
+              :disabled="loading"
             >
               {{ loading ? 'Logging in...' : 'Log in' }}
             </Button>

@@ -66,11 +66,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="loadingItem || loadingTransaction" class="max-w-7xl mx-auto space-y-2">
-    <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
-  </div>
-
-  <div v-else class="max-w-7xl mx-auto overflow-scroll my-5 space-y-4">
+  <div class="max-w-7xl mx-auto overflow-scroll my-5 space-y-4">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <Card v-if="isAdmin(profile)">
         <CardHeader class="flex flex-col sm:flex-row justify-between items-start">
@@ -146,10 +142,21 @@ onMounted(async () => {
     </div>
 
     <div v-if="isAdmin(profile)">
-      <Button class="cursor-pointer" variant="outline" @click="router.push('/transactions')">
+      <Button
+        class="cursor-pointer my-2"
+        variant="outline"
+        @click="router.push('/transactions')"
+        :class="{
+          hidden: loadingTransaction || loadingItem,
+        }"
+      >
         View More
       </Button>
-      <Table>
+      <div v-if="loadingTransaction || loadingItem" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+
+      <Table v-else>
         <TableHeader>
           <TableRow class="bg-primary text-primary-foreground hover:bg-primary">
             <TableHead>No</TableHead>
@@ -158,7 +165,6 @@ onMounted(async () => {
             <TableHead>Requester</TableHead>
             <TableHead>Telephone</TableHead>
             <TableHead>Transaction Date</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -175,20 +181,26 @@ onMounted(async () => {
             <TableCell>{{ transaction.requester_name }}</TableCell>
             <TableCell>{{ transaction.telephone }}</TableCell>
             <TableCell>{{ transaction.transaction_date }}</TableCell>
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>
     </div>
 
     <div>
-      <Button class="cursor-pointer" variant="outline" @click="router.push('/items')">
+      <Button
+        class="cursor-pointer my-2"
+        variant="outline"
+        @click="router.push('/items')"
+        :class="{
+          hidden: loadingItem || loadingTransaction,
+        }"
+      >
         View More
       </Button>
+      <div v-if="loadingItem || loadingTransaction" class="max-w-7xl mx-auto space-y-2">
+        <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
+      </div>
+
       <Table>
         <TableHeader>
           <TableRow class="bg-primary text-primary-foreground hover:bg-primary">
@@ -199,7 +211,6 @@ onMounted(async () => {
             <TableHead>Model</TableHead>
             <TableHead class="w-20">Year</TableHead>
             <TableHead>Origin</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -222,12 +233,6 @@ onMounted(async () => {
             <TableCell>{{ item.item_year[0]?.year_name }}</TableCell>
 
             <TableCell>{{ item.item_year[0]?.car_model.make.make_country_of_origin }}</TableCell>
-
-            <TableCell class="text-right">
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal class="size-4" />
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

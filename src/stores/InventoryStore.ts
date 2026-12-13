@@ -4,7 +4,7 @@ import { apiClient } from '@/api'
 import { toast } from 'vue-sonner'
 
 export const useInventoryStore = defineStore('inventory', () => {
-  const items = ref([])
+  const items = ref<any[]>([])
   const itemSummary = ref({})
   const makes = ref([])
   const item = ref()

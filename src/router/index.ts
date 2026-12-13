@@ -86,6 +86,11 @@ const router = createRouter({
           component: () => import('@/views/ProfileDetailView.vue'),
         },
         {
+          path: '/setting',
+          name: 'Settings',
+          component: () => import('@/views/SettingView.vue'),
+        },
+        {
           path: '/access-denied',
           name: 'Access Denied',
           component: () => import('@/views/AccessDeniedView.vue'),

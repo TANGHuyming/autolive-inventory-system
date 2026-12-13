@@ -33,6 +33,8 @@ import { useInventoryStore } from '@/stores/InventoryStore'
 import { storeToRefs } from 'pinia'
 import { useWarehouseStore } from '@/stores/WarehouseStore'
 
+const imageBaseUrl = `${import.meta.env.VITE_DEV_URL}/storage`
+
 const searchQuery = ref('')
 const route = useRoute()
 const router = useRouter()
@@ -128,7 +130,11 @@ const itemForm = ref({
   carModel: '',
   yearRange: '',
   itemImage: null,
+  buyingPrice: 0,
+  sellingPrice: 0,
 })
+
+const viewImageDialogOpen = ref(false)
 
 const handleFileChange = (event) => {
   itemForm.value.itemImage = event.target.files[0] || null
@@ -167,6 +173,8 @@ const validateItemFields = (item) => {
 
     // Validate stock quantity
     if (item.itemStockQuantity < 0) throw new Error("Stock quantity can't be negative")
+    if (item.buyingPrice < 0) throw new Error("Buying price can't be negative")
+    if (item.sellingPrice < 0) throw new Error("Selling price can't be negative")
 
     // Validate file size
     const maxFileSize = 1024 * 1024 * 5 // in 5 MB
@@ -213,6 +221,8 @@ const toPayload = (item, location) => {
   formData.append(`make`, item.make)
   formData.append(`model`, item.carModel)
   formData.append(`stock_quantity`, item.itemStockQuantity)
+  formData.append(`buying_price`, item.buyingPrice)
+  formData.append(`selling_price`, item.sellingPrice)
 
   if (item.itemImage) formData.append(`item_image`, item.itemImage)
 
@@ -260,6 +270,8 @@ const refillForm = () => {
       carModel: years[0].car_model.car_model_name || '',
       yearRange: [years[0].year_name, years[years.length - 1].year_name],
       itemImage: null,
+      buyingPrice: item.value.item_buying_price || 0,
+      sellingPrice: item.value.item_selling_price || 0,
     }
   }
 }
@@ -280,6 +292,14 @@ function formatDate(dateStr) {
   })
 }
 
+function buildItemImageUrl() {
+  if (!imageBaseUrl || item.value.item_documents.length === 0) return undefined
+  const itemImagePath = item.value.item_documents.find(
+    (document) => document.document_type === 'image',
+  ).document_path
+  return `${imageBaseUrl}/${itemImagePath}`
+}
+
 onMounted(async () => {
   await fetchItemDetails(route.params.itemId, {})
 })
@@ -292,6 +312,14 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <Dialog v-model:open="viewImageDialogOpen">
+    <DialogTrigger asChild></DialogTrigger>
+
+    <DialogContent>
+      <img :src="buildItemImageUrl()" :alt="`Image of ${item.item_name_en}`" class="w-full p-5" />
+    </DialogContent>
+  </Dialog>
+
   <div v-if="loading || !item" class="max-w-7xl mx-auto space-y-2">
     <Skeleton v-for="n in 10" :key="n" class="bg-accent w-full h-10" />
   </div>
@@ -302,7 +330,15 @@ onUnmounted(() => {
       <CardHeader>
         <div class="flex flex-col sm:flex-row items-start justify-between gap-2">
           <div>
-            <CardTitle class="text-lg md:text-2xl">{{ item.item_name_en }}</CardTitle>
+            <CardTitle class="text-lg md:text-2xl"
+              >{{ item.item_name_en }}
+              <p
+                @click="viewImageDialogOpen = true"
+                class="hover:underline hover:text-primary cursor-pointer text-sm"
+              >
+                View Image
+              </p>
+            </CardTitle>
             <p v-if="item.item_name_kh" class="text-muted-foreground">{{ item.item_name_kh }}</p>
             <Badge variant="default">Code: {{ item.item_code }}</Badge>
           </div>
@@ -563,6 +599,30 @@ onUnmounted(() => {
                         placeholder="Enter stock quantity..."
                         v-model="itemForm.itemStockQuantity"
                         @input:v-model="(e) => (itemForm.itemStockQuantity = e.target.value)"
+                      />
+                    </Field>
+
+                    <Field>
+                      <FieldLabel for="buyingPrice">Buying Price (USD)</FieldLabel>
+                      <Input
+                        class="text-sm"
+                        id="buyingPrice"
+                        type="number"
+                        placeholder="Enter buying price..."
+                        v-model="itemForm.buyingPrice"
+                        @input:v-model="(e) => (itemForm.buyingPrice = e.target.value)"
+                      />
+                    </Field>
+
+                    <Field>
+                      <FieldLabel for="sellingPrice">Selling Price (USD)</FieldLabel>
+                      <Input
+                        class="text-sm"
+                        id="sellingPrice"
+                        type="number"
+                        placeholder="Enter selling price..."
+                        v-model="itemForm.sellingPrice"
+                        @input:v-model="(e) => (itemForm.sellingPrice = e.target.value)"
                       />
                     </Field>
 

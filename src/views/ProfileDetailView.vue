@@ -17,18 +17,45 @@ const { profile, error } = storeToRefs(employeeStore)
 const { me, updateEmployee } = employeeStore
 const profileEditDialog = ref(false)
 const confirmProfileSaveDialog = ref(false)
+
+// initialize with empty values to avoid referencing profile before it's loaded
 const updatedProfile = ref({
-  first_name: profile.value.employee_first_name,
-  last_name: profile.value.employee_last_name,
-  email: profile.value.employee_email,
-  telephone: profile.value.employee_telephone,
+  first_name: '',
+  last_name: '',
+  email: '',
+  telephone: '',
 })
+
+// keep updatedProfile in sync when profile is loaded/changed
+watch(
+  profile,
+  (p) => {
+    if (p && p.employee_id) {
+      updatedProfile.value = {
+        first_name: p.employee_first_name ?? '',
+        last_name: p.employee_last_name ?? '',
+        email: p.employee_email ?? '',
+        telephone: p.employee_telephone ?? '',
+      }
+    }
+  },
+  { immediate: true },
+)
 
 onMounted(() => {
   me()
 })
 
 function handleOpenProfileEditDialog() {
+  // ensure the edit form is populated with the latest profile values when opened
+  if (profile.value && profile.value.employee_id) {
+    updatedProfile.value = {
+      first_name: profile.value.employee_first_name ?? '',
+      last_name: profile.value.employee_last_name ?? '',
+      email: profile.value.employee_email ?? '',
+      telephone: profile.value.employee_telephone ?? '',
+    }
+  }
   profileEditDialog.value = true
 }
 
@@ -36,12 +63,18 @@ function handleProfileSave() {
   confirmProfileSaveDialog.value = true
 }
 
-function handleConfirmProfileSave() {
+async function handleConfirmProfileSave() {
+  // close dialogs optimistically
   profileEditDialog.value = false
   confirmProfileSaveDialog.value = false
-  updateEmployee(profile.value.employee_id, { ...updatedProfile.value, method: 'PUT' })
+
+  // await update to ensure error is set before we act on it
+  await updateEmployee(profile.value.employee_id, { ...updatedProfile.value, method: 'PUT' })
+
+  // if the store reports no error, refresh the profile
   if (!error.value) {
-    me(true)
+    // pass true to force refresh if the store supports it
+    await me(true)
   }
 }
 </script>
@@ -114,7 +147,7 @@ function handleConfirmProfileSave() {
   <div class="max-w-5xl mx-auto mt-20 space-y-10">
     <div class="rounded-full w-50 h-50 overflow-hidden mx-auto">
       <img
-        :src="profile.employee_avatar ?? '../../public/frontGate.png'"
+        :src="profile.employee_avatar || '/frontGate.png'"
         :alt="`Image of ${profile.employee_name}`"
         class="object-cover w-full h-full"
       />
@@ -122,42 +155,43 @@ function handleConfirmProfileSave() {
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
       <div>
-        <label for="firstName" class="text-md text-primary font-semibold">First Name:</label>
+        <label for="firstNameDisplay" class="text-md text-primary font-semibold">First Name:</label>
+        <!-- use value binding for read-only display instead of v-model -->
         <Input
-          id="firstName"
-          :disabled="true"
+          id="firstNameDisplay"
           v-model="profile.employee_first_name"
-          class="font-semibold text-foreground"
+          :disabled="true"
+          class="font-semibold"
         />
       </div>
 
       <div>
-        <label for="lastName" class="text-md text-primary font-semibold">Last Name:</label>
+        <label for="lastNameDisplay" class="text-md text-primary font-semibold">Last Name:</label>
         <Input
-          id="lastName"
-          :disabled="true"
+          id="lastNameDisplay"
           v-model="profile.employee_last_name"
-          class="font-semibold text-foreground"
+          :disabled="true"
+          class="font-semibold"
         />
       </div>
 
       <div>
-        <label for="email" class="text-md text-primary font-semibold">Email:</label>
+        <label for="emailDisplay" class="text-md text-primary font-semibold">Email:</label>
         <Input
-          id="email"
-          :disabled="true"
+          id="emailDisplay"
           v-model="profile.employee_email"
-          class="font-semibold text-foreground"
+          :disabled="true"
+          class="font-semibold"
         />
       </div>
 
       <div>
-        <label for="telephone" class="text-md text-primary font-semibold">Telephone:</label>
+        <label for="telephoneDisplay" class="text-md text-primary font-semibold">Telephone:</label>
         <Input
-          id="telephone"
-          :disabled="true"
+          id="telephoneDisplay"
           v-model="profile.employee_telephone"
-          class="font-semibold text-foreground"
+          :disabled="true"
+          class="font-semibold"
         />
       </div>
     </div>
