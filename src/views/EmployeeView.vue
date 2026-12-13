@@ -1,7 +1,10 @@
 <script setup>
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { MoreHorizontal, Funnel, Search } from '@lucide/vue'
 import { onMounted, ref, watch } from 'vue'
+
+import { getRoles } from '@/api/roleApi'
+
+import { MoreHorizontal, Funnel, Search } from '@lucide/vue'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import PaginatorComponent from '@/components/PaginatorComponent.vue'
 import {
   Dialog,
@@ -39,6 +42,7 @@ import { toast } from 'vue-sonner'
 
 const searchQuery = ref('')
 const searchDebounce = ref('')
+const roles = ref([])
 const roleFilter = ref('')
 const roleFilterOptions = [
   { label: 'All', value: 'all' },
@@ -58,12 +62,22 @@ const employeeForm = ref({
   telephone: '',
   password: '',
   confirmPassword: '',
+  role_id: '',
 })
 const fileInputKey = ref(0)
 const employeeImageUrl = ref('')
 const employeeStore = useEmployeeStore()
 const { employees, loading } = storeToRefs(employeeStore)
 const { fetchEmployees, register } = employeeStore
+
+const loadRoles = async () => {
+  try {
+    const result = await getRoles()
+    roles.value = result
+  } catch (err) {
+    console.error(err)
+  }
+}
 
 const syncFiltersToUrl = () => {
   const allQueries = route.query
@@ -93,6 +107,7 @@ const handleResetEmployeeForm = () => {
     password: '',
     confirmPassword: '',
     employeeImage: null,
+    role_id: '',
   }
 }
 
@@ -153,6 +168,7 @@ const toPayload = (employeeForm) => {
     telephone: employeeForm.telephone,
     password: !employeeForm.password ? undefined : employeeForm.password,
     avatar: !employeeForm.employeeImage ? undefined : employeeForm.employeeImage,
+    role_id: employeeForm.role_id,
     method: 'PUT',
   }
 
@@ -222,6 +238,7 @@ onMounted(() => {
   loadEmployees({
     ...route.query,
   })
+  loadRoles()
 })
 </script>
 
@@ -334,6 +351,21 @@ onMounted(() => {
                     v-model="employeeForm.confirmPassword"
                     @input:v-model="(e) => (employeeForm.confirmPassword = e.target.value)"
                   />
+                </Field>
+
+                <Field>
+                  <FieldLabel for="role">Role</FieldLabel>
+                  <Select v-model="employeeForm.role_id">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select role..." />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      <SelectItem v-for="role in roles" :key="role.id" :value="role.id">
+                        {{ role.name }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </Field>
 
                 <Field>
