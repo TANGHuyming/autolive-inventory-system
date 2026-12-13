@@ -156,11 +156,14 @@ const toPayload = (employeeForm) => {
 }
 
 const handleSubmitEmployeeForm = async () => {
-  const payload = toPayload(employeeForm.value)
-  await updateEmployee(route.params.employeeId, payload)
-  if (!error.value) {
-    handleRefillEmployeeForm()
+  try {
+    const payload = toPayload(employeeForm.value)
+    await updateEmployee(route.params.employeeId, payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showEmployeeForm.value = false
+    handleRefillEmployeeForm()
     await fetchEmployeeDetail(route.params.employeeId, {})
   }
 }
@@ -173,8 +176,11 @@ const handleSearch = async (e) => {
 }
 
 const handleDeleteEmployee = async () => {
-  deleteEmployee(route.params.employeeId)
-  if (!error.value) {
+  try {
+    deleteEmployee(route.params.employeeId)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     router.push('/employees')
   }
 }
@@ -242,7 +248,7 @@ onUnmounted(() => {
           </div>
 
           <div>
-            <Dialog>
+            <Dialog v-model:open="showEmployeeForm">
               <DialogTrigger asChild>
                 <Button
                   variant="default"

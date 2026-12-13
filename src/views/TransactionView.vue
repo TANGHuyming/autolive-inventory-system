@@ -56,6 +56,7 @@ const { fetchTransactions, createTransaction } = transactionStore
 const { fetchWarehouses } = warehouseStore
 const { fetchItems } = inventoryStore
 
+const showTransactionForm = ref(false)
 const showLocationForm = ref(false)
 const showAssignedItems = ref(false)
 
@@ -244,13 +245,16 @@ const toPayload = (items, buyer) => {
 }
 
 const handleSubmitTransaction = async () => {
-  const payload = toPayload(itemsToAssign.value, buyerForm.value)
-  await createTransaction(payload)
-  if (!error.value) {
+  try {
+    const payload = toPayload(itemsToAssign.value, buyerForm.value)
+    await createTransaction(payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     handleResetLocationForm()
     handleResetBuyerForm()
-    await fetchTransactions()
     showAssignedItems.value = false
+    await fetchTransactions()
   }
 }
 
@@ -306,7 +310,7 @@ onMounted(() => {
           />
         </div>
 
-        <Dialog>
+        <Dialog v-model:open="showTransactionForm">
           <DialogTrigger asChild>
             <Button
               variant="default"

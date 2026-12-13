@@ -159,6 +159,7 @@ const yearRange = computed(() => {
 const fileInputKey = ref(0)
 const itemImageUrl = ref('')
 
+const showItemForm = ref(false)
 const showLocationForm = ref(false)
 
 const locationForm = ref({
@@ -365,16 +366,18 @@ const toPayload = (items, location) => {
 }
 
 const handleSubmitItems = async () => {
-  const payload = toPayload(itemsToAssign.value, locationForm.value)
-  await bulkCreateItems(payload)
-  if (!error.value) {
+  try {
+    const payload = toPayload(itemsToAssign.value, locationForm.value)
+    await bulkCreateItems(payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     handleResetLocationForm()
     handleResetForm()
     itemsToAssign.value = []
+    showAssignedItems.value = false
     await fetchItems({}, true) // Fetch up to date items while scout works
   }
-
-  showAssignedItems.value = false
 }
 
 async function loadItems(params = {}) {
@@ -475,7 +478,7 @@ onUnmounted(() => {
           />
         </div>
 
-        <Dialog>
+        <Dialog v-model:open="showItemForm">
           <DialogTrigger asChild>
             <Button
               variant="default"

@@ -33,12 +33,15 @@ const confirmingPassword = ref(null)
 
 const handleLogin = async (event) => {
   event.preventDefault()
-  await login({
-    email: email.value,
-    password: password.value,
-    // cf_turnstile_response: token.value,
-  })
-  if (!error.value) {
+  try {
+    await login({
+      email: email.value,
+      password: password.value,
+      // cf_turnstile_response: token.value,
+    })
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     email.value = null
     password.value = null
   }

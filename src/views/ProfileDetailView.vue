@@ -68,12 +68,11 @@ async function handleConfirmProfileSave() {
   profileEditDialog.value = false
   confirmProfileSaveDialog.value = false
 
-  // await update to ensure error is set before we act on it
-  await updateEmployee(profile.value.employee_id, { ...updatedProfile.value, method: 'PUT' })
-
-  // if the store reports no error, refresh the profile
-  if (!error.value) {
-    // pass true to force refresh if the store supports it
+  try {
+    await updateEmployee(profile.value.employee_id, { ...updatedProfile.value, method: 'PUT' })
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     await me(true)
   }
 }

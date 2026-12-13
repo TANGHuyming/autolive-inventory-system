@@ -113,6 +113,7 @@ const yearRange = computed(() => {
 const fileInputKey = ref(0)
 const itemImageUrl = ref('')
 
+const showItemForm = ref(false)
 const showLocationForm = ref(false)
 
 const locationForm = ref({
@@ -148,18 +149,21 @@ const setItemImageUrl = (image) => {
   itemImageUrl.value = URL.createObjectURL(image)
 }
 
-const handleUpdateItem = () => {
+const handleUpdateItem = async () => {
   if (!validateItemFields(itemForm.value)) {
     return
   }
 
-  const payload = toPayload(itemForm.value, locationForm.value)
-  updateItem(route.params.itemId, payload)
-  if (!error.value) {
+  try {
+    const payload = toPayload(itemForm.value, locationForm.value)
+    await updateItem(route.params.itemId, payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     refillLocationForm()
     refillForm()
-    fetchItemDetails(route.params.itemId, {})
-    showLocationForm.value = false
+    showItemForm.value = false
+    await fetchItemDetails(route.params.itemId, {})
   }
 }
 
@@ -276,11 +280,14 @@ const refillForm = () => {
   }
 }
 
-const handleDeleteItem = () => {
-  deleteItem(route.params.itemId)
-  if (!error.value) {
-    deleteDialogOpen.value = false
+const handleDeleteItem = async () => {
+  try {
+    await deleteItem(route.params.itemId)
     router.push('/items')
+  } catch (err) {
+    // Handle error if needed
+  } finally {
+    deleteDialogOpen.value = false
   }
 }
 
@@ -343,7 +350,7 @@ onUnmounted(() => {
             <Badge variant="default">Code: {{ item.item_code }}</Badge>
           </div>
           <div>
-            <Dialog>
+            <Dialog v-model:open="showItemForm">
               <DialogTrigger asChild>
                 <Button
                   variant="default"

@@ -148,9 +148,12 @@ const toBayPayload = (bay) => {
 }
 
 const handleSubmitWarehouseForm = async () => {
-  const payload = toWarehousePayload(warehouseForm.value)
-  await updateWarehouse(route.params.warehouseId, payload)
-  if (!error.value) {
+  try {
+    const payload = toWarehousePayload(warehouseForm.value)
+    await updateWarehouse(route.params.warehouseId, payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showWarehouseForm.value = false
     handleRefillWarehouseForm()
     await fetchWarehouseDetails(route.params.warehouseId, {})
@@ -158,9 +161,12 @@ const handleSubmitWarehouseForm = async () => {
 }
 
 const handleSubmitBayForm = async () => {
-  const payload = toBayPayload(bayForm.value)
-  await createBay(payload)
-  if (!error.value) {
+  try {
+    const payload = toBayPayload(bayForm.value)
+    await createBay(payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showBayForm.value = false
     handleResetBayForm()
     await fetchBays(route.params.warehouseId, {})
@@ -168,9 +174,11 @@ const handleSubmitBayForm = async () => {
 }
 
 const handleDeleteWarehouse = async () => {
-  await deleteWarehouse(route.params.warehouseId)
-  if (!error.value) {
+  try {
+    await deleteWarehouse(route.params.warehouseId)
     router.push('/warehouses')
+  } catch (err) {
+    // Handle error if needed
   }
 }
 
@@ -232,7 +240,7 @@ onMounted(async () => {
           </div>
 
           <div>
-            <Dialog>
+            <Dialog v-model:open="showWarehouseForm">
               <DialogTrigger asChild>
                 <Button
                   variant="default"

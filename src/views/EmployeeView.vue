@@ -182,11 +182,15 @@ const toPayload = (employeeForm) => {
 }
 
 const handleSubmitEmployeeForm = async () => {
-  const payload = toPayload(employeeForm.value)
-  await register(payload)
-  if (!error.value) {
-    handleResetEmployeeForm()
+  try {
+    const payload = toPayload(employeeForm.value)
+    await register(payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showEmployeeForm.value = false
+    employeeImageUrl.value = ''
+    handleResetEmployeeForm()
     await loadEmployees()
   }
 }
@@ -258,7 +262,7 @@ onMounted(() => {
           />
         </div>
 
-        <Dialog>
+        <Dialog v-model:open="showEmployeeForm">
           <DialogTrigger asChild>
             <Button
               variant="default"

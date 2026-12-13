@@ -110,9 +110,12 @@ const toBayPayload = (bay) => {
 }
 
 const handleSubmitBayForm = async () => {
-  const payload = toBayPayload(bayForm.value)
-  await updateBay(route.params.bayId, payload)
-  if (!error.value) {
+  try {
+    const payload = toBayPayload(bayForm.value)
+    await updateBay(route.params.bayId, payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showBayForm.value = false
     handleResetBayForm()
     await fetchBayDetails(route.params.bayId, {})
@@ -120,9 +123,11 @@ const handleSubmitBayForm = async () => {
 }
 
 const handleDeleteBay = async () => {
-  await deleteBay(route.params.bayId)
-  if (!error.value) {
+  try {
+    await deleteBay(route.params.bayId)
     router.push(`/warehouses/${route.params.warehouseId}`)
+  } catch (err) {
+    // Handle error if needed
   }
 }
 
@@ -158,7 +163,7 @@ onMounted(async () => {
           </div>
 
           <div>
-            <Dialog>
+            <Dialog v-model:open="showBayForm">
               <DialogTrigger asChild>
                 <Button
                   variant="default"

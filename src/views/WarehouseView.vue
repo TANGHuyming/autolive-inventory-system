@@ -93,9 +93,12 @@ const toPayload = (warehouse) => {
 }
 
 const handleSubmitWarehouseForm = async () => {
-  const payload = toPayload(warehouseForm.value)
-  await createWarehouse(payload)
-  if (!error.value) {
+  try {
+    const payload = toPayload(warehouseForm.value)
+    await createWarehouse(payload)
+  } catch (err) {
+    // Handle error if needed
+  } finally {
     showWarehouseForm.value = false
     handleResetWarehouseForm()
     await fetchWarehouses()
@@ -169,7 +172,7 @@ onMounted(() => {
           />
         </div>
 
-        <Dialog>
+        <Dialog v-model:open="showWarehouseForm">
           <DialogTrigger asChild>
             <Button
               variant="default"
